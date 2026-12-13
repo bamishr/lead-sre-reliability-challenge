@@ -1,0 +1,32 @@
+{
+  "platform": "synthetic-threat-intelligence-platform",
+  "api_requests": [
+    {"status_code": 200, "latency_ms": 120},
+    {"status_code": 200, "latency_ms": 180},
+    {"status_code": 200, "latency_ms": 210},
+    {"status_code": 200, "latency_ms": 260},
+    {"status_code": 200, "latency_ms": 310},
+    {"status_code": 200, "latency_ms": 420},
+    {"status_code": 200, "latency_ms": 550},
+    {"status_code": 200, "latency_ms": 780},
+    {"status_code": 503, "latency_ms": 1200},
+    {"status_code": 500, "latency_ms": 1600}
+  ],
+  "queue": {
+    "oldest_message_age_seconds": 480
+  },
+  "events": {
+    "received": 1000,
+    "processed": 970,
+    "ages_seconds": [40, 60, 90, 120, 180, 240, 310, 360, 420, 600]
+  },
+  "thresholds": {
+    "availability_min_percent": 99.9,
+    "error_rate_max_percent": 1.0,
+    "p95_latency_max_ms": 1000,
+    "queue_lag_max_seconds": 300,
+    "freshness_limit_seconds": 300,
+    "freshness_min_percent": 95.0,
+    "completeness_min_percent": 99.0
+  }
+}
