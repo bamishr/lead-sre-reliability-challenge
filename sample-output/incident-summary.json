@@ -1,0 +1,73 @@
+{
+  "service": "threat-intelligence-processing-api",
+  "status": "DEGRADED",
+  "severity": "SEV-1",
+  "metrics": {
+    "availability_percent": 99.2,
+    "event_completeness_percent": 97.28,
+    "freshness_windows_within_threshold_percent": 33.3333,
+    "oldest_event_age_seconds_max": 780.0,
+    "latency_ms": {
+      "p50": 230.0,
+      "p95": 3100.0,
+      "p99": 4500.0,
+      "observations": 36
+    },
+    "request_counts": {
+      "total": 30000,
+      "successful": 29760,
+      "failed": 240
+    },
+    "event_counts": {
+      "expected": 37500,
+      "processed": 36480,
+      "not_processed": 1020
+    },
+    "observation_windows": 3
+  },
+  "thresholds": {
+    "availability_percent": 99.9,
+    "event_completeness_percent": 99.0,
+    "freshness_window_percent": 95.0,
+    "freshness_max_age_seconds": 300.0,
+    "latency_p95_ms": 1000.0
+  },
+  "breaches": [
+    {
+      "sli": "availability_percent",
+      "actual": 99.2,
+      "target": 99.9,
+      "condition": ">= 99.9"
+    },
+    {
+      "sli": "event_completeness_percent",
+      "actual": 97.28,
+      "target": 99.0,
+      "condition": ">= 99.0"
+    },
+    {
+      "sli": "freshness_windows_within_threshold_percent",
+      "actual": 33.3333,
+      "target": 95.0,
+      "condition": ">= 95.0"
+    },
+    {
+      "sli": "latency_p95_ms",
+      "actual": 3100.0,
+      "target": 1000.0,
+      "condition": "<= 1000.0"
+    }
+  ],
+  "recommended_actions": [
+    "Check request error rate by endpoint and dependency; mitigate the failing path before making further changes.",
+    "Inspect queue age, consumer lag, partition skew and downstream processing latency; protect event ordering and replay safety.",
+    "Reconcile source acknowledgements against processed event IDs; identify gaps and use a controlled, idempotent replay.",
+    "Trace the slow request path and compare service, queue and dependency latency before scaling."
+  ],
+  "analysis_notes": [
+    "Availability and event completeness are count-weighted across all supplied windows.",
+    "Freshness is evaluated per window using oldest_event_age_seconds.",
+    "Latency percentiles use nearest-rank over the raw observations supplied in this synthetic dataset.",
+    "This output is advisory; it does not page, change infrastructure or perform remediation."
+  ]
+}
