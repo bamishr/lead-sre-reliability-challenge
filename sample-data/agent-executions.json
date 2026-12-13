@@ -1,0 +1,13 @@
+{
+  "workflow": "synthetic-linux-ec2-assessment-and-patching",
+  "trace_id": "demo-trace-001",
+  "disk_threshold_percent": 80,
+  "instances": [
+    {"instance_id":"i-demo-001","os":"RHEL","idm_auth":"success","break_glass_auth":"success","disk_percent":54,"services_ok":true,"approval":"approved","patch_result":"success","verification":"success"},
+    {"instance_id":"i-demo-002","os":"Amazon Linux","idm_auth":"success","disk_percent":86,"services_ok":true,"approval":"pending"},
+    {"instance_id":"i-demo-003","os":"RHEL","idm_auth":"failed","disk_percent":40},
+    {"instance_id":"i-demo-004","os":"Ubuntu","idm_auth":"success","disk_percent":62,"services_ok":true,"approval":"approved","patch_result":"failed"},
+    {"instance_id":"i-demo-005","os":"Amazon Linux","idm_auth":"success","disk_percent":48,"services_ok":true,"approval":"approved","patch_result":"success","verification":"failed"},
+    {"instance_id":"i-demo-006","os":"RHEL","idm_auth":"success","disk_percent":35,"services_ok":true,"approval":"rejected"}
+  ]
+}
