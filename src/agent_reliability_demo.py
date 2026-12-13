@@ -87,7 +87,7 @@ def analyse(payload: dict[str, Any]) -> dict[str, Any]:
         "incidents": incidents,
         "traces": [{"trace_id": payload.get("trace_id", "demo-trace-001"), "spans": spans}],
         "notes": [
-            "Synthetic demonstration only; no SSH, AWS, Satellite, Cognito, Cedar, Datadog or Kong calls are made.",
+            "Synthetic demonstration only; no external infrastructure or service calls are made.",
             "Boty is read-only. Patchy is invoked only after an approved human decision.",
             "Patch success and post-patch verification are measured separately.",
             "Trace records are OTel-inspired examples, not exported OpenTelemetry spans."
