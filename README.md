@@ -1,6 +1,6 @@
 # Lead SRE Challenge
 
-This repo contains my response to the fictional Threat Intelligence Processing Platform scenario. For Task 2, I chose Option B: a small Python tool that checks sample service telemetry and reports reliability issues.
+This repository is my response to a fictional Threat Intelligence Processing Platform reliability exercise. For Task 2, I selected Option B: a small Python telemetry analyser.
 
 ## Platform flow
 
@@ -14,36 +14,46 @@ flowchart LR
   G --> H[Alerts and incident response]
 ```
 
-The important measure is not just whether the API responds. Threat events must also be processed on time and without gaps.
+API availability alone is insufficient. Events must also be processed on time and without gaps.
 
-## Run
+## Run locally
 
-Python 3.10 or later. No extra packages are needed.
+Requires Python 3.10 or later. No third-party packages are required.
 
 ```bash
 python src/telemetry_analyser.py --input sample-data/telemetry.json --output sample-output/incident-summary.json
 python -m unittest discover -s tests -v
 ```
 
-## What the script checks
+The analyser prints a JSON summary and exits with code 2 for invalid input. The sample input intentionally represents a degraded snapshot.
 
-- API availability and error rate
-- P95 request latency
-- Age of the oldest queued message
-- Percentage of events processed within the freshness limit
-- Event completeness: processed events compared with received events
+## What is measured
 
-Limits are in the sample JSON. When a limit is breached, the script adds an incident with the measured value and a suggested first action.
+| Measure | Calculation in this demonstration |
+|---|---|
+| Availability | 2xx/3xx responses divided by eligible 2xx/3xx/5xx responses |
+| Error rate | 5xx responses divided by eligible responses |
+| P95 latency | Nearest-rank percentile of supplied request latencies |
+| Queue lag | Age of the oldest queued message |
+| Event freshness | Sampled events within the configured age limit |
+| Event completeness | Processed event count divided by received event count |
 
-## Assumptions and limitations
+HTTP 4xx responses are excluded from availability and error-rate calculations because they normally represent caller errors. Latency includes all supplied requests. The observation window and request eligibility rules must be consistent when using real telemetry.
 
-The data is made up for this exercise. The script reads a snapshot; it does not connect to Kubernetes, a queue, cloud services or a monitoring platform.
+## Design decisions and limitations
 
-For a production implementation, I would agree the SLI definitions with service owners first. In particular, completeness needs reliable event IDs or source acknowledgements, and freshness needs a clear start and end point. The sample is deliberately small, so its P95 is only an example of the calculation.
+- The input is a synthetic point-in-time snapshot, not a live monitoring integration.
+- Freshness uses a sample of event ages; completeness uses aggregate counts. They are separate indicators and do not prove event-by-event reconciliation.
+- A production completeness SLI should use stable event IDs or source acknowledgements and a defined cohort/window.
+- The nearest-rank P95 is easy to explain and test. A small sample is illustrative, not statistically representative.
+- This tool detects threshold breaches in one snapshot. It does not calculate rolling-window SLO compliance, error-budget burn rate, alert persistence or deduplication.
+- Thresholds are exercise assumptions and should be agreed with Product, Security and service owners before production use.
 
-## Challenge files
+## Challenge deliverables
 
 - [Task 1 — Reliability assessment](assessment/reliability-assessment.md)
 - [Task 2 — Python analyser](src/telemetry_analyser.py), [sample input](sample-data/telemetry.json), [sample output](sample-output/incident-summary.json) and [tests](tests/test_telemetry_analyser.py)
+- [Alerting strategy](docs/alerting-strategy.md)
+- [Incident exercise](docs/incident-exercise.md)
 - [Task 3 — 90-day roadmap](roadmap/90-day-roadmap.md)
 - [AI assistance note](AI-ASSISTANCE.md)
