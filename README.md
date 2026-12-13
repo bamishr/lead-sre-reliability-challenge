@@ -1,49 +1,47 @@
-# Lead SRE Challenge
+# Agentic SRE Automation Demo
 
-This repo contains my response to the fictional Threat Intelligence Processing Platform scenario. For Task 2, I chose Option B: a small Python tool that checks sample service telemetry and reports reliability issues.
+This branch contains a small synthetic demo of an agent-led EC2 assessment and controlled patching workflow. It is separate from the Lloyds Lead SRE challenge work on `main`.
 
-## Platform flow
+## Architecture
 
-```mermaid
-flowchart LR
-  A[Threat feeds] --> B[Ingestion API] --> C[Queue] --> D[Workers] --> E[Object storage] --> F[Downstream API]
-  B -. telemetry .-> G[Monitoring]
-  C -. telemetry .-> G
-  D -. telemetry .-> G
-  F -. telemetry .-> G
-  G --> H[Alerts and incident response]
+See [docs/agent-architecture.md](docs/agent-architecture.md) for the end-to-end flow, agent responsibilities, security boundaries and observability design.
+
+At a high level:
+
+```text
+Authorised user
+  -> API Gateway / Cognito
+  -> Agent runtime
+  -> Boty (read-only assessment)
+  -> Scout (orchestration)
+  -> Human approval
+  -> Patchy (approved change only)
+  -> Post-change verification
+  -> OpenTelemetry-style traces / Datadog observability
+  -> Alerts, AI Guard and execution kill switch
 ```
 
-The important measure is not just whether the API responds. Threat events must also be processed on time and without gaps.
+## Run locally
 
-## Run
-
-Python 3.10 or later. No extra packages are needed.
+Requires Python 3.10+. No third-party packages or cloud account are required.
 
 ```bash
-python src/telemetry_analyser.py --input sample-data/telemetry.json --output sample-output/incident-summary.json
+python src/agent_reliability_demo.py --input sample-data/agent-executions.json --output sample-output/agent-incident-summary.json
 python -m unittest discover -s tests -v
 ```
 
-## What the script checks
+The sample deliberately includes access failure, high disk usage, pending/rejected approvals, patch failure and verification failure. The output includes counts, basic reliability measures, incidents and synthetic trace spans.
 
-- API availability and error rate
-- P95 request latency
-- Age of the oldest queued message
-- Percentage of events processed within the freshness limit
-- Event completeness: processed events compared with received events
+## What this demonstrates
 
-Limits are in the sample JSON. When a limit is breached, the script adds an incident with the measured value and a suggested first action.
+- Boty is read-only.
+- Scout coordinates the workflow but cannot approve its own changes.
+- Patchy is invoked only after explicit human approval.
+- Patch execution and post-change verification are measured separately.
+- Failed checks stop the workflow and create an incident record.
 
-## Assumptions and limitations
+## Scope and limitations
 
-The data is made up for this exercise. The script reads a snapshot; it does not connect to Kubernetes, a queue, cloud services or a monitoring platform.
+This is a deterministic local simulation, not a live agent runtime or patching service. It makes no AWS, SSH, Satellite, Cognito, Cedar, Datadog, Bedrock or Kong calls. Trace records are OTel-inspired examples, not spans exported by an OpenTelemetry SDK. Kong AI Gateway is documented as planned, not deployed.
 
-For a production implementation, I would agree the SLI definitions with service owners first. In particular, completeness needs reliable event IDs or source acknowledgements, and freshness needs a clear start and end point. The sample is deliberately small, so its P95 is only an example of the calculation.
-
-## Challenge files
-
-- [Task 1 — Reliability assessment](assessment/reliability-assessment.md)
-- [Task 2 — Python analyser](src/telemetry_analyser.py), [sample input](sample-data/telemetry.json), [sample output](sample-output/incident-summary.json) and [tests](tests/test_telemetry_analyser.py)
-- [Task 3 — 90-day roadmap](roadmap/90-day-roadmap.md)
-- [AI assistance note](AI-ASSISTANCE.md)
+All sample data is synthetic. See [docs/agent-architecture.md](docs/agent-architecture.md).
