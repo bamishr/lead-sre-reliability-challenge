@@ -13,5 +13,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m unittest discover -s tests -v
-      - run: python src/telemetry_analyser.py --input sample-data/telemetry.json --output /tmp/incident-summary.json
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Validate sample JSON
+        run: python -m json.tool sample-data/telemetry.json > /dev/null
+      - name: Generate sample report
+        run: python src/telemetry_analyser.py --input sample-data/telemetry.json --output /tmp/incident-summary.json
+      - name: Validate generated report
+        run: python -m json.tool /tmp/incident-summary.json > /dev/null
