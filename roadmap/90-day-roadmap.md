@@ -1,21 +1,23 @@
-# Task 3 — 90-day improvement roadmap
+# Task 3 — 90-day roadmap
 
-Targets are set after baselining in the first two weeks; avoid inventing improvement percentages before the data is trusted.
+The first two weeks should establish a trustworthy baseline. I would not promise percentage improvements before the measurements are agreed.
 
-| Period | Actions | Owners | Evidence |
+| Period | Work | Who needs to be involved | Evidence of progress |
 |---|---|---|---|
-| Days 1–30: measure | Map critical event journeys; agree service owners/severity; baseline availability, event age, completeness, MTTR and toil; instrument queue and downstream stages. | Lead SRE coordinates; Development and data teams instrument/validate; Product and Security define criticality. | Agreed SLIs and service map; dashboard exposes end-to-end flow and telemetry gaps. |
-| Days 31–60: reduce risk | Add readiness-based rollout gates, canary/progressive delivery and rollback signals; document incident and replay runbooks; test a queue-backlog or dependency-failure scenario. | Development implements; Platform/SRE supplies patterns; release stakeholders agree gates. | Demonstrated rollback and recovery exercise; runbooks validated. |
-| Days 61–90: sustain | Automate the top two or three toil sources; expand async tracing; run a game day; review SLO/error-budget policy and prioritise next-quarter work. | Service teams own automation; SRE coaches/measures; Product funds priorities; Security validates integrity controls. | Reduced toil against baseline, improved recovery, measurable freshness/completeness and tracked corrective actions. |
+| Days 1–30 | Map the ingestion-to-consumption path. Agree service owners and critical event types. Baseline availability, event age, completeness, MTTR and toil. | SRE, Development, data teams, Product and Security | Agreed SLIs, service map and dashboard showing gaps in telemetry |
+| Days 31–60 | Add deployment health gates and progressive rollout. Write incident and replay runbooks. Test a queue backlog and a downstream dependency failure. | Development and Platform implement; SRE supports; release owners agree gates | Rollback and recovery exercise completed; runbooks tested |
+| Days 61–90 | Automate the most frequent low-risk toil. Extend tracing across async stages. Run a game day and review the SLO/error-budget policy. | Service teams own fixes; SRE measures; Product prioritises; Security checks data integrity | Toil measured against baseline; recovery actions and data-health trends reviewed |
 
-## First three changes and trade-offs
+## First three changes
 
-1. **Freshness and completeness SLIs:** essential because API availability can hide stale or missing threat intelligence. Requires trustworthy source acknowledgements/event identity.
-2. **Progressive delivery with service-level rollback:** reduces release blast radius but adds pipeline complexity and may lengthen deployments. Start with the highest-risk path.
-3. **Safe recovery automation:** reduces toil and MTTR. Automate well-understood, idempotent actions first; retain approvals and audit for actions affecting data integrity or availability.
+1. **Freshness and completeness SLIs.** These show whether threat data is arriving intact and on time. The dependency is reliable event IDs or source acknowledgements.
+2. **Progressive delivery and rollback.** This reduces release risk, but adds pipeline complexity. Start with the ingestion and processing path.
+3. **Tested recovery automation.** Automate repeatable, idempotent actions first. Keep human approval for actions that could lose or corrupt data.
 
-## Leadership and adoption
+## Ownership and measures
 
-Create a lightweight reliability group with Development, SRE/Platform, data pipeline, Product and Security representatives. Service teams remain accountable for operating their services; SRE provides standards, coaching, shared dashboards and incident facilitation. Review risks weekly and outcomes monthly. Prioritise by security impact, SLO burn, recurrence and effort. Preserve delivery velocity where error budgets and safeguards support it; constrain risky change only when evidence warrants it.
+Service teams remain responsible for their services. SRE sets common reliability practices, helps teams use them and coordinates incident learning; it should not become the owner of every service problem.
 
-Measure availability against the stated 99.9% objective, freshness/completeness from a validated baseline, MTTR against the stated 75-minute baseline, toil against the stated approximately 30% baseline, and change failure/rollback performance. Dashboard creation alone is not an outcome; validate improvements through service data and repeatable recovery exercises.
+Review risks weekly with Development, Platform, Product and Security. Review SLOs and progress monthly. Measure against the brief's starting points: 99.5% availability, 75-minute MTTR and around 30% toil. Add freshness, completeness, change failure rate and rollback success once their baselines are reliable.
+
+Do not treat a dashboard or an automation count as the outcome. The outcomes are fewer missing or late events, safer releases and faster, repeatable recovery.
