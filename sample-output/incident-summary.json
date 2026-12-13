@@ -1,60 +1,75 @@
 {
-  "workflow": "synthetic-linux-ec2-assessment-and-patching",
+  "platform": "synthetic-threat-intelligence-platform",
   "status": "DEGRADED",
-  "counts": {
-    "assessed": 5,
-    "assessment_failed": 1,
-    "blocked": 1,
-    "approved": 3,
-    "rejected": 1,
-    "patched": 2,
-    "patch_failed": 1,
-    "verified": 1,
-    "verification_failed": 1
-  },
   "metrics": {
-    "instances_total": 6,
-    "assessment_completion_percent": 83.33,
-    "patch_success_percent_of_approved": 66.67,
-    "verified_success_percent_of_patched": 50.0,
-    "incident_count": 5,
-    "agent_span_count": 20
+    "availability_percent": 80,
+    "error_rate_percent": 20,
+    "p95_latency_ms": 1600,
+    "queue_oldest_message_age_seconds": 480,
+    "event_freshness_percent": 60,
+    "event_completeness_percent": 97
   },
   "incidents": [
-    {"instance_id":"i-demo-002","os":"Amazon Linux","severity":"high","reason":"disk usage threshold exceeded","owner":"RunOps/BAU"},
-    {"instance_id":"i-demo-003","os":"RHEL","severity":"high","reason":"IDM or restricted break-glass authentication failed","owner":"RunOps/BAU"},
-    {"instance_id":"i-demo-004","os":"Ubuntu","severity":"high","reason":"patch execution failed","owner":"Platform/SRE"},
-    {"instance_id":"i-demo-005","os":"Amazon Linux","severity":"high","reason":"post-patch verification failed","owner":"Platform/SRE"},
-    {"instance_id":"i-demo-006","os":"RHEL","severity":"medium","reason":"human approval rejected; Patchy not invoked","owner":"Authorised approver"}
+    {
+      "service": "availability",
+      "severity": "critical",
+      "measured_value": 80,
+      "threshold": 99.9,
+      "unit": "%",
+      "summary": "availability breached its threshold",
+      "recommended_action": "Investigate API and dependency failures."
+    },
+    {
+      "service": "error_rate",
+      "severity": "high",
+      "measured_value": 20,
+      "threshold": 1,
+      "unit": "%",
+      "summary": "error rate breached its threshold",
+      "recommended_action": "Inspect failing requests and downstream dependencies."
+    },
+    {
+      "service": "p95_latency",
+      "severity": "high",
+      "measured_value": 1600,
+      "threshold": 1000,
+      "unit": "ms",
+      "summary": "p95 latency breached its threshold",
+      "recommended_action": "Trace slow requests and check saturation."
+    },
+    {
+      "service": "queue_lag",
+      "severity": "high",
+      "measured_value": 480,
+      "threshold": 300,
+      "unit": "seconds",
+      "summary": "queue lag breached its threshold",
+      "recommended_action": "Check consumer health, throughput and poison messages."
+    },
+    {
+      "service": "event_freshness",
+      "severity": "high",
+      "measured_value": 60,
+      "threshold": 95,
+      "unit": "%",
+      "summary": "event freshness breached its threshold",
+      "recommended_action": "Check queue age and processing delays."
+    },
+    {
+      "service": "event_completeness",
+      "severity": "critical",
+      "measured_value": 97,
+      "threshold": 99,
+      "unit": "%",
+      "summary": "event completeness breached its threshold",
+      "recommended_action": "Reconcile source acknowledgements against processed event IDs."
+    }
   ],
-  "traces": [
-    {"trace_id":"demo-trace-001","spans":[
-      {"instance_id":"i-demo-001","os":"RHEL","agent":"Boty","operation":"read_only_assessment","status":"ok"},
-      {"instance_id":"i-demo-001","os":"RHEL","agent":"Scout","operation":"patch_orchestration","status":"ok"},
-      {"instance_id":"i-demo-001","os":"RHEL","agent":"approval","operation":"human_in_the_loop","status":"approved"},
-      {"instance_id":"i-demo-001","os":"RHEL","agent":"Patchy","operation":"approved_patch","status":"ok"},
-      {"instance_id":"i-demo-001","os":"RHEL","agent":"verification","operation":"post_patch_check","status":"ok"},
-      {"instance_id":"i-demo-002","os":"Amazon Linux","agent":"Boty","operation":"read_only_assessment","status":"ok"},
-      {"instance_id":"i-demo-002","os":"Amazon Linux","agent":"workflow","operation":"patch_readiness_gate","status":"blocked"},
-      {"instance_id":"i-demo-003","os":"RHEL","agent":"Boty","operation":"read_only_assessment","status":"error"},
-      {"instance_id":"i-demo-004","os":"Ubuntu","agent":"Boty","operation":"read_only_assessment","status":"ok"},
-      {"instance_id":"i-demo-004","os":"Ubuntu","agent":"Scout","operation":"patch_orchestration","status":"ok"},
-      {"instance_id":"i-demo-004","os":"Ubuntu","agent":"approval","operation":"human_in_the_loop","status":"approved"},
-      {"instance_id":"i-demo-004","os":"Ubuntu","agent":"Patchy","operation":"approved_patch","status":"error"},
-      {"instance_id":"i-demo-005","os":"Amazon Linux","agent":"Boty","operation":"read_only_assessment","status":"ok"},
-      {"instance_id":"i-demo-005","os":"Amazon Linux","agent":"Scout","operation":"patch_orchestration","status":"ok"},
-      {"instance_id":"i-demo-005","os":"Amazon Linux","agent":"approval","operation":"human_in_the_loop","status":"approved"},
-      {"instance_id":"i-demo-005","os":"Amazon Linux","agent":"Patchy","operation":"approved_patch","status":"ok"},
-      {"instance_id":"i-demo-005","os":"Amazon Linux","agent":"verification","operation":"post_patch_check","status":"error"},
-      {"instance_id":"i-demo-006","os":"RHEL","agent":"Boty","operation":"read_only_assessment","status":"ok"},
-      {"instance_id":"i-demo-006","os":"RHEL","agent":"Scout","operation":"patch_orchestration","status":"ok"},
-      {"instance_id":"i-demo-006","os":"RHEL","agent":"approval","operation":"human_in_the_loop","status":"rejected"}
-    ]}
-  ],
+  "incident_count": 6,
   "notes": [
-    "Synthetic demonstration only; no SSH, AWS, Satellite, Cognito, Cedar, Datadog or Kong calls are made.",
-    "Boty is read-only. Patchy is invoked only after an approved human decision.",
-    "Patch success and post-patch verification are measured separately.",
-    "Trace records are OTel-inspired examples, not exported OpenTelemetry spans."
+    "Synthetic demonstration only; no live services or external systems are queried.",
+    "Availability and error rate use the supplied request sample.",
+    "Freshness uses supplied event ages; completeness uses received and processed counts.",
+    "P95 uses the nearest-rank method and is meaningful only with a representative sample."
   ]
 }
