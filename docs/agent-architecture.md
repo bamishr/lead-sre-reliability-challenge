@@ -1,69 +1,63 @@
-# Agentic SRE Automation — Architecture
+# Agentic Operations Demo — Architecture
 
 ## Purpose
 
-This branch preserves the agent-led EC2 assessment and controlled patching demonstration separately from the Lloyds challenge submission. It shows how agent orchestration, human approval, policy controls and operational observability fit together.
+This branch contains a synthetic example of an agent-assisted infrastructure assessment and controlled remediation workflow. It is intentionally vendor-neutral and contains no employer, customer, environment, account, fleet-size or production-system details.
 
 ## End-to-end flow
 
 ```mermaid
 flowchart TD
-    U[Authorised operator] --> API[API Gateway]
-    API --> ID[Amazon Cognito / federated identity]
-    ID --> RT[Agent runtime]
-    RT --> B[Boty: read-only assessment]
-    B --> G{Assessment passed?}
-    G -- No --> INC[Incident / RunOps]
-    G -- Yes --> S[Scout: workflow orchestration]
-    S --> AP[Human approval]
-    AP -- Reject / timeout --> STOP[Stop and audit]
-    AP -- Approve --> P[Patchy: scoped remediation]
-    P --> V[Post-change verification]
+    U[Authorised operator] --> API[Authenticated API]
+    API --> RT[Agent workflow]
+    RT --> A[Assessment agent: read-only checks]
+    A --> G{Assessment passed?}
+    G -- No --> INC[Incident for operations team]
+    G -- Yes --> O[Orchestrator: prepare remediation]
+    O --> AP[Human approval]
+    AP -- Reject / timeout --> STOP[Stop and record decision]
+    AP -- Approve --> R[Remediation agent: scoped change]
+    R --> V[Post-change verification]
     V --> OUT[Verified result or incident]
-    RT --> MCP[MCP tools via Lambda / API Gateway]
-    MCP --> POL[IAM / Cedar policy checks]
-    S --> SF[Step Functions: bounded concurrency]
-    AP --> DB[DynamoDB approval record]
-    B --> F[EC2 fleet]
-    P --> F
-    RT --> OT[OpenTelemetry instrumentation]
-    B --> OT
-    S --> OT
-    P --> OT
+    RT --> TOOLS[Restricted tool interface]
+    TOOLS --> POLICY[Authorisation and policy checks]
+    O --> WF[Workflow engine with bounded concurrency]
+    AP --> AUDIT[Approval and audit record]
+    A --> TARGET[Managed compute resource]
+    R --> TARGET
+    RT --> OT[Telemetry: logs, metrics and traces]
+    A --> OT
+    O --> OT
+    R --> OT
     V --> OT
-    OT --> DD[Datadog logs, metrics and traces]
-    DD --> OBS[Dashboards, alerts and AI Observability]
-    OBS --> GUARD[AI Guard and execution kill switch]
-    RT -. model calls .-> MODEL[Approved Bedrock inference profile]
-    MODEL -. planned gateway .-> KONG[Kong AI Gateway]
+    OT --> OBS[Observability platform]
+    OBS --> ALERT[Dashboards, alerts and emergency stop]
 ```
 
-## Agent responsibilities
+## Component responsibilities
 
 | Component | Responsibility | Safety boundary |
 |---|---|---|
-| Boty | Checks host access, disk, services and readiness | Read-only; no patch permissions |
-| Scout | Builds and coordinates the remediation workflow | Cannot bypass approval |
-| Human approval | Confirms or rejects the proposed change | Only authorised approvers |
-| Patchy | Runs the approved patch action | Scoped write access; runs only after approval |
-| Verification | Checks host/service health after the change | Patch command success is not treated as proof of recovery |
+| Assessment agent | Checks access, disk, required services and readiness | Read-only; no remediation permissions |
+| Orchestrator | Prepares and coordinates the workflow | Cannot approve its own changes |
+| Human approval | Accepts or rejects a proposed change | Only an authorised person can approve |
+| Remediation agent | Executes an approved change | Scoped write access; approval required |
+| Verification | Checks service health after the change | A successful command is not proof of recovery |
 
-## Control and observability
+## Reliability and security controls
 
-- Identity is federated through Cognito; privileged actions are restricted to authorised identities.
-- MCP tools are exposed through narrowly scoped Lambda/API endpoints. IAM and Cedar policy checks constrain permitted actions.
-- Step Functions can bound concurrency, execution time and workflow progression across environments.
-- Approval decisions and execution references are retained for audit.
-- OpenTelemetry instrumentation is intended to correlate agent, tool and workflow activity. Datadog provides logs, metrics, traces and AI Observability.
-- AI Guard provides a security inspection/control layer. The kill switch is a separate containment mechanism to stop agent execution when required.
-- Kong AI Gateway is shown as a planned integration, not a deployed component.
+- Authenticate operators and authorise each action.
+- Expose only the minimum required tools and permissions.
+- Keep assessment permissions separate from remediation permissions.
+- Require human approval before any write action.
+- Record approval decisions and execution references for audit.
+- Bound concurrency, execution time and retries.
+- Instrument workflow and tool calls with correlated logs, metrics and traces.
+- Alert on failed assessments, stalled approvals, remediation failures and failed verification.
+- Provide an independently controlled emergency stop.
 
-## Reliability signals
+## What is implemented
 
-Track assessment completion, approval wait time, patch success, post-patch verification success, workflow duration, tool errors, retries, agent/model latency and model cost. Alert on repeated assessment failures, stalled approvals, patch failures, verification failures and unusual agent/tool behaviour.
+The Python program is a deterministic local simulation. It reads synthetic input and produces incident records and example trace spans. Tests cover failure handling, read-only assessment and the rule that remediation cannot run without approval.
 
-## What is implemented in this repository
-
-`src/agent_reliability_demo.py` is a local deterministic simulation. It produces synthetic incident records and OTel-inspired span data for six sample instances. Tests verify failure handling, read-only assessment and the rule that Patchy is not invoked without approval.
-
-It does **not** connect to AWS, EC2, SSH, Satellite, Cognito, Cedar, Datadog, Bedrock or Kong. It does not export real OpenTelemetry spans, execute patches or operate a live kill switch. The architecture describes the intended/claimed integration pattern; planned components are labelled as such.
+It does not connect to cloud services, virtual machines, SSH, identity providers, patching systems, telemetry platforms or model gateways. It does not execute changes or export real OpenTelemetry spans. The diagram is a generic reference architecture, not a description of any employer's or customer's environment.
