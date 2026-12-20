@@ -65,6 +65,7 @@ The biggest risk is not the API going down. The API can accept events while the 
 - **Freshness:** time the event became available to consumers minus time it arrived.
 - **Completeness:** match event IDs, not just totals. Totals can hide missing events.
 - **Budget:** 99.9% over 30 days allows 43.2 minutes of downtime. At 99.5% we had 216 minutes, which is 172.8 minutes over.
+  30 day × 24 hrs × 60 minute = 43,200 minute !! 43,200 × 0.001 = 43.2 minute
 - **Rule:** if the budget is used up, slow risky releases and fix reliability first. Urgent security fixes still go ahead after a quick risk review.
 
 ## 3. Better monitoring and alerts
