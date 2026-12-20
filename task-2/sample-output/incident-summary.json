@@ -69,11 +69,8 @@
   ],
   "incident_count": 6,
   "notes": [
-    "Synthetic demonstration only; no live services or external systems are queried.",
+    "Synthetic demonstration only; no live systems are queried.",
     "Availability counts 2xx/3xx as success and 5xx as failure; 4xx caller errors are excluded.",
-    "Latency uses all supplied requests; the sample must represent the same observation window.",
-    "Freshness is calculated from the supplied event-age sample; completeness uses received and processed counts.",
-    "P95 uses the nearest-rank method; small samples illustrate the calculation and are not production-grade estimates.",
-    "This snapshot analyser does not calculate rolling-window SLO compliance or error-budget burn rate."
+    "Snapshot only: no rolling-window SLO or error-budget burn rate. P95 uses nearest-rank on a small sample."
   ]
 }
