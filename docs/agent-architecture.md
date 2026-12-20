@@ -1,4 +1,4 @@
-# Agent Workflow Reliability — Architecture
+# Agent Workflow Reliability - Architecture
 
 ## Purpose
 
