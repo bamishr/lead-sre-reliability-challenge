@@ -8,30 +8,43 @@ class AgentReliabilityTests(unittest.TestCase):
     def setUp(self):
         self.payload = json.loads(Path("sample-data/agent-executions.json").read_text())
 
-    def test_demo_reports_expected_failure_modes(self):
+    def test_calculates_core_reliability_measures(self):
         result = analyse(self.payload)
+        metrics = result["metrics"]
         self.assertEqual(result["status"], "DEGRADED")
-        self.assertEqual(result["counts"]["assessed"], 5)
-        self.assertEqual(result["counts"]["approved"], 3)
-        self.assertEqual(result["counts"]["patched"], 2)
-        self.assertEqual(result["counts"]["verified"], 1)
+        self.assertEqual(metrics["eligible_workflows"], 6)
+        self.assertEqual(metrics["successful_workflows"], 5)
+        self.assertEqual(metrics["failed_workflows"], 1)
+        self.assertEqual(metrics["workflow_availability_percent"], 83.33)
+        self.assertEqual(metrics["workflow_throughput_per_hour"], 8.0)
+        self.assertEqual(metrics["mttr_minutes"], 30.0)
+        self.assertIn("agent_handoff_latency", result["slo_breaches"])
 
-    def test_patchy_never_runs_without_approval(self):
+    def test_policy_blocked_workflows_are_not_counted_as_failures(self):
         result = analyse(self.payload)
-        patch_instances = {s["instance_id"] for s in result["traces"][0]["spans"] if s["agent"] == "Patchy"}
-        self.assertEqual(patch_instances, {"i-demo-001", "i-demo-004", "i-demo-005"})
-        self.assertNotIn("i-demo-002", patch_instances)
-        self.assertNotIn("i-demo-006", patch_instances)
+        self.assertEqual(result["metrics"]["eligible_workflows"], 6)
+        self.assertEqual(result["metrics"]["failed_workflows"], 1)
 
-    def test_boty_assessment_is_read_only(self):
-        result = analyse(self.payload)
-        boty_spans = [s for s in result["traces"][0]["spans"] if s["agent"] == "Boty"]
-        self.assertEqual(len(boty_spans), len(self.payload["instances"]))
-        self.assertTrue(all(s["operation"] == "read_only_assessment" for s in boty_spans))
+    def test_error_budget_is_calculated(self):
+        metrics = analyse(self.payload)["metrics"]
+        self.assertEqual(metrics["error_budget_allowed_failures"], 0.06)
+        self.assertGreater(metrics["error_budget_consumed_percent"], 100)
 
-    def test_empty_instances_rejected(self):
+    def test_empty_workflows_rejected(self):
         with self.assertRaises(ValueError):
-            analyse({"instances": []})
+            analyse({"workflows": []})
+
+    def test_invalid_latency_rejected(self):
+        payload = json.loads(json.dumps(self.payload))
+        payload["workflows"][0]["handoff_seconds"] = -1
+        with self.assertRaises(ValueError):
+            analyse(payload)
+
+    def test_invalid_eligible_status_rejected(self):
+        payload = json.loads(json.dumps(self.payload))
+        payload["workflows"][0]["status"] = "pending"
+        with self.assertRaises(ValueError):
+            analyse(payload)
 
 
 if __name__ == "__main__":
