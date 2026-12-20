@@ -1,8 +1,10 @@
 # Task 1 | Diagnose and improve reliability
 
+**Assumptions:** The platform has a queue, Kubernetes workers and cloud storage. Every event has an ID (or can be given one). There are no formal SLOs today, only infrastructure monitoring. All targets below are proposals to agree with Security, Product and Engineering.
+
 ## End-to-end event flow
 
-The platform receives threat events, processes them asynchronously and makes the resulting intelligence available to downstream security consumers. The diagram shows the expected path and where events can be delayed, fail processing or fail to reach consumers. These are failure scenarios to detect, not claims that every failure is currently occurring.
+Events move from ingestion to the queue, workers, storage and the downstream API. Red boxes are failure scenarios to detect, not problems that are all happening today. A received event is not always a delivered event, so we track the same event ID through every stage.
 
 ![End-to-end event flow with failure scenarios and observability](event-flow.png)
 
@@ -39,62 +41,53 @@ flowchart TD
 
 </details>
 
-A received event is not necessarily a delivered event. The platform must track the same event ID across each stage. This distinguishes an event that is delayed in the queue, one that failed processing, and one that was processed but did not reach a downstream consumer.
+## 1. Main risks and security impact
 
-## 1. The most important reliability risks and their likely impact on security outcomes
+The biggest risk is not the API going down. The API can accept events while the pipeline fails to process or deliver them. Security teams may then act on late, missing or wrong data.
 
-The exercise gives a baseline of 99.5% availability against a 99.9% target, 75-minute mean recovery time, limited end-to-end observability, disruptive releases, manual recovery and approximately 30% engineering toil.
-
-The main risk is not simply API downtime. The platform may accept events but fail to process or deliver them correctly. Security teams could then make decisions using stale, incomplete or incorrect intelligence.
-
-| Reliability risk | Likely security outcome |
+| Risk | Security impact |
 |---|---|
-| Events delayed or lost between ingestion, queue and workers | Threat indicators reach analysts or controls late or not at all |
-| Processing or schema defect | Incorrect or incomplete intelligence is distributed |
-| Storage or downstream API failure | Consumers cannot access current intelligence |
-| Unsafe release or weak rollback | Ingestion or processing is interrupted during a change |
-| Manual recovery and unclear ownership | Longer exposure window and delayed restoration |
+| Events delayed or lost in queue or workers | Threat data arrives late or never |
+| Processing or schema bug | Wrong or incomplete intelligence is sent out |
+| Storage or downstream API failure | Consumers cannot get current data |
+| Bad release, weak rollback | Processing stops during a change |
+| Manual recovery, unclear ownership | Longer exposure, slower fix |
 
-## 2. The SLIs, SLOs and error-budget approach, including event freshness and completeness
+## 2. SLIs, SLOs and error budget
 
-These are initial proposals to agree with Security, product and engineering owners; they are not existing production targets.
+| SLI | Proposed SLO |
+|---|---|
+| API availability | 99.9% over 30 days |
+| Event freshness | 95% of events available within 5 minutes |
+| Event completeness | At least 99% of received events reach consumers |
+| API latency | P95 under 1 second |
 
-| SLI | Proposed SLO | Measurement |
-|---|---:|---|
-| API availability | 99.9% over 30 days | Eligible successful requests / eligible requests |
-| Event freshness | 95% within 5 minutes | Eligible events available to consumers within 5 minutes of receipt |
-| Event completeness | At least 99% | Eligible event IDs confirmed downstream / eligible event IDs received |
-| Critical API latency | P95 below 1 second | Eligible request latency |
+- **Freshness:** time the event became available to consumers minus time it arrived.
+- **Completeness:** match event IDs, not just totals. Totals can hide missing events.
+- **Budget:** 99.9% over 30 days allows 43.2 minutes of downtime. At 99.5% we had 216 minutes, which is 172.8 minutes over.
+- **Rule:** if the budget is used up, slow risky releases and fix reliability first. Urgent security fixes still go ahead after a quick risk review.
 
-Define denominators and exclusions before reporting. Count service-side 5xx responses and timeouts as failures; normally exclude caller 4xx errors. For freshness, record event-received and downstream-available timestamps and measure the difference. For completeness, reconcile stable event IDs over a defined cohort after an agreed processing grace period. Comparing totals alone cannot prove that the same events arrived.
+## 3. Better monitoring and alerts
 
-A 99.9% availability SLO over 30 days allows 43.2 minutes of unavailability (43,200 × 0.001). The stated 99.5% baseline represents 216 minutes, or 172.8 minutes beyond that budget. Track request-based budgets separately from time-based budgets. Freshness and completeness need their own event-based objectives; a healthy API must not mask a failing pipeline.
+- Add one trace ID that follows each event from ingestion to delivery.
+- Track queue age, retries, dead-letter growth, freshness and missing event IDs.
+- Use structured logs with event ID and trace ID. Never log secrets.
+- Page only for real impact: fast budget burn, freshness breach, or low completeness. Send early warnings as tickets.
+- Every alert states the impact, owner, severity and runbook.
 
-Review budget burn weekly. Page on fast burn with confirmed impact; create an owned ticket for slower sustained burn. When a budget is exhausted, pause non-essential risky releases and prioritise reliability work. Allow urgent security fixes through an explicit risk review and enhanced monitoring.
+## 4. Less toil, faster recovery
 
-## 3. How monitoring, logging, tracing and actionable alerting would be improved
+- Automate safe, repeatable checks first: health, queue age, failed messages, recent changes.
+- Keep purge and bulk replay behind human approval.
+- In an incident, name a lead, check recent changes, then fix in a reversible way (roll back, or pause a consumer and keep the queue).
+- Do not purge or blindly replay. Test replay on a small batch first.
+- Recovery is done only when event IDs match, freshness is back to target and dead-letter growth has stopped, not just when pods are healthy.
+- After big incidents, hold a blameless review with owners and due dates.
 
-Instrument the complete event path and propagate a correlation or trace ID across ingestion, queue, workers, storage and downstream delivery.
+## 5. What to do first
 
-- **Metrics:** request rate, errors and latency; queue depth and oldest-message age; worker throughput, retries and dead-letter growth; event freshness and event-ID reconciliation gaps.
-- **Logs:** structured records containing timestamp, event ID, trace ID, component and processing outcome. Do not log credentials or sensitive threat payloads.
-- **Traces:** follow an event across services; separate queue wait, processing and storage time to locate bottlenecks.
-- **Alerts:** page for fast availability-budget burn, sustained freshness breach, or completeness below target after its grace period. For example, alert when oldest-message age exceeds five minutes for ten minutes, after validating that threshold against normal traffic. Route early capacity warnings to an owned ticket.
+1. **Define data-health SLIs and owners.** We cannot fix what we cannot measure.
+2. **Close observability gaps.** Find faster where events are stuck.
+3. **Make releases and recovery safer.** Canary releases, rollback and practised replay.
 
-Every page should state the user or security impact, owning team, severity, runbook and escalation path. Apply traffic floors, deduplicate correlated symptoms, and review false positives and missed incidents monthly.
-
-## 4. How operational toil would be reduced, incident recovery strengthened and repeat failures prevented
-
-Automate repeatable, low-risk checks and evidence collection first: service health, queue age, failed-message summaries and deployment/change context. Keep destructive actions, bulk replay and security-impacting decisions behind human approval until safeguards are proven. Assign clear service ownership across Development, SRE, data-pipeline and Security teams.
-
-During an incident, name an incident lead and a technical lead. Check the change timeline, queue age, worker errors, dependencies and traces. Prefer reversible mitigation: roll back a faulty release or pause an unhealthy consumer while preserving queued events. Do not purge or blindly replay messages. Verify idempotency, ordering and duplicate handling; test replay on a small batch first.
-
-Declare recovery only when event IDs reconcile, freshness returns to target and dead-letter growth stops—not merely when pods are healthy. After significant incidents, run a blameless review. Record contributing causes, detection gaps and actions with owners and due dates; track repeat incidents and action completion.
-
-## 5. The engineering changes to prioritise and why
-
-1. **Define data-health SLIs and ownership first.** Agree event identity, freshness boundaries, completeness grace period and service owners. This makes security impact measurable and clarifies who acts when delivery fails.
-2. **Close observability gaps.** Add end-to-end metrics, structured logs, distributed traces and SLO-based alerts. This reduces time to detect and diagnose where events are delayed or lost.
-3. **Make releases and recovery safer.** Use readiness checks, progressive delivery, service-signal rollback and rehearsed, guarded replay. This limits change-related impact and reduces recovery risk.
-
-Measure progress through availability, freshness, completeness, MTTR, change failure rate, repeat incidents and toil. Review operational risks weekly and SLO/reliability trends monthly.
+Track availability, freshness, completeness, MTTR, change failure rate, repeat incidents and toil. Review risks weekly and SLO trends monthly.
