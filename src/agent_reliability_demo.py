@@ -1,96 +1,102 @@
 #!/usr/bin/env python3
-"""Small synthetic demo of a policy-controlled EC2 assessment and patch workflow."""
+"""Calculate simple reliability measures for a synthetic agent workflow."""
 from __future__ import annotations
 import argparse
 import json
+import math
 from pathlib import Path
 from typing import Any
 
 
+def percentile(values: list[float], percentile_value: float) -> float | None:
+    if not values:
+        return None
+    ordered = sorted(values)
+    rank = max(1, math.ceil(percentile_value / 100 * len(ordered)))
+    return round(ordered[rank - 1], 2)
+
+
 def analyse(payload: dict[str, Any]) -> dict[str, Any]:
-    instances = payload.get("instances")
-    if not isinstance(instances, list) or not instances:
-        raise ValueError("instances must be a non-empty array")
+    workflows = payload.get("workflows")
+    if not isinstance(workflows, list) or not workflows:
+        raise ValueError("workflows must be a non-empty array")
 
-    spans: list[dict[str, Any]] = []
-    incidents: list[dict[str, Any]] = []
-    counts = {k: 0 for k in ("assessed", "assessment_failed", "blocked", "approved", "rejected", "patched", "patch_failed", "verified", "verification_failed")}
+    slo = payload.get("slo", {})
+    availability_target = float(slo.get("availability_percent", 99.0))
+    e2e_target = float(slo.get("e2e_p95_seconds", 300))
+    handoff_target = float(slo.get("handoff_p95_seconds", 30))
+    window_minutes = float(payload.get("window_minutes", 60))
+    if not 0 < availability_target < 100 or e2e_target <= 0 or handoff_target <= 0 or window_minutes <= 0:
+        raise ValueError("SLO targets and window_minutes must be positive; availability must be below 100")
 
-    for item in instances:
-        instance_id = item.get("instance_id")
-        if not isinstance(instance_id, str) or not instance_id:
-            raise ValueError("each instance requires instance_id")
-        os_flavour = item.get("os", "unknown")
-        base = {"instance_id": instance_id, "os": os_flavour}
+    eligible = [w for w in workflows if w.get("eligible", True)]
+    successful = [w for w in eligible if w.get("status") == "success"]
+    failed = [w for w in eligible if w.get("status") == "failed"]
+    if len(successful) + len(failed) != len(eligible):
+        raise ValueError("eligible workflows must have status 'success' or 'failed'")
 
-        # Boty performs a restricted, read-only assessment. No write action is modelled.
-        auth_ok = item.get("idm_auth", "success") == "success" and item.get("break_glass_auth", "success") == "success"
-        disk = item.get("disk_percent", 0)
-        services_ok = item.get("services_ok", True)
-        spans.append({**base, "agent": "Boty", "operation": "read_only_assessment", "status": "ok" if auth_ok else "error"})
-        if not auth_ok:
-            counts["assessment_failed"] += 1
-            incidents.append({**base, "severity": "high", "reason": "IDM or restricted break-glass authentication failed", "owner": "RunOps/BAU"})
-            continue
-        counts["assessed"] += 1
+    e2e = [float(w["e2e_seconds"]) for w in eligible if "e2e_seconds" in w]
+    handoffs = [float(w["handoff_seconds"]) for w in eligible if "handoff_seconds" in w]
+    if len(e2e) != len(eligible) or len(handoffs) != len(eligible):
+        raise ValueError("each eligible workflow requires e2e_seconds and handoff_seconds")
+    if any(v < 0 or not math.isfinite(v) for v in e2e + handoffs):
+        raise ValueError("latencies must be finite and non-negative")
 
-        threshold = payload.get("disk_threshold_percent", 80)
-        if disk >= threshold or not services_ok:
-            counts["blocked"] += 1
-            reason = "disk usage threshold exceeded" if disk >= threshold else "required service check failed"
-            incidents.append({**base, "severity": "high", "reason": reason, "owner": "RunOps/BAU"})
-            spans.append({**base, "agent": "workflow", "operation": "patch_readiness_gate", "status": "blocked"})
-            continue
+    availability = len(successful) / len(eligible) * 100 if eligible else 100.0
+    e2e_p95 = percentile(e2e, 95)
+    handoff_p95 = percentile(handoffs, 95)
+    allowed_failures = len(eligible) * (1 - availability_target / 100)
+    failures = len(failed)
+    budget_consumed = failures / allowed_failures * 100 if allowed_failures else (0 if failures == 0 else 100)
 
-        # Scout prepares the patch workflow. Human approval is mandatory.
-        spans.append({**base, "agent": "Scout", "operation": "patch_orchestration", "status": "ok"})
-        approval = item.get("approval", "pending")
-        if approval != "approved":
-            counts["rejected" if approval == "rejected" else "blocked"] += 1
-            incidents.append({**base, "severity": "medium", "reason": f"human approval {approval}; Patchy not invoked", "owner": "Authorised approver"})
-            spans.append({**base, "agent": "approval", "operation": "human_in_the_loop", "status": approval})
-            continue
-        counts["approved"] += 1
-        spans.append({**base, "agent": "approval", "operation": "human_in_the_loop", "status": "approved"})
+    incident_durations = payload.get("incident_durations_minutes", [])
+    if not isinstance(incident_durations, list) or any(not isinstance(v, (int, float)) or isinstance(v, bool) or v < 0 for v in incident_durations):
+        raise ValueError("incident_durations_minutes must contain non-negative numbers")
+    mttr = round(sum(incident_durations) / len(incident_durations), 2) if incident_durations else None
 
-        # Patchy performs a write action only after explicit approval and policy gate.
-        patch_ok = item.get("patch_result", "success") == "success"
-        spans.append({**base, "agent": "Patchy", "operation": "approved_patch", "status": "ok" if patch_ok else "error"})
-        if not patch_ok:
-            counts["patch_failed"] += 1
-            incidents.append({**base, "severity": "high", "reason": "patch execution failed", "owner": "Platform/SRE"})
-            continue
-        counts["patched"] += 1
+    manual_minutes = sum(float(w.get("manual_minutes", 0)) for w in workflows)
+    baseline_minutes = float(payload.get("manual_baseline_minutes_per_workflow", 20)) * len(workflows)
+    toil_saved = max(0, round(baseline_minutes - manual_minutes, 2))
 
-        verified = item.get("verification", "success") == "success"
-        spans.append({**base, "agent": "verification", "operation": "post_patch_check", "status": "ok" if verified else "error"})
-        if verified:
-            counts["verified"] += 1
-        else:
-            counts["verification_failed"] += 1
-            incidents.append({**base, "severity": "high", "reason": "post-patch verification failed", "owner": "Platform/SRE"})
+    breaches = []
+    if availability < availability_target:
+        breaches.append("workflow_availability")
+    if e2e_p95 is not None and e2e_p95 > e2e_target:
+        breaches.append("end_to_end_latency")
+    if handoff_p95 is not None and handoff_p95 > handoff_target:
+        breaches.append("agent_handoff_latency")
 
-    total = len(instances)
     metrics = {
-        "instances_total": total,
-        "assessment_completion_percent": round(counts["assessed"] / total * 100, 2),
-        "patch_success_percent_of_approved": round(counts["patched"] / counts["approved"] * 100, 2) if counts["approved"] else None,
-        "verified_success_percent_of_patched": round(counts["verified"] / counts["patched"] * 100, 2) if counts["patched"] else None,
-        "incident_count": len(incidents),
-        "agent_span_count": len(spans),
+        "eligible_workflows": len(eligible),
+        "successful_workflows": len(successful),
+        "failed_workflows": failures,
+        "workflow_availability_percent": round(availability, 2),
+        "end_to_end_p95_seconds": e2e_p95,
+        "agent_handoff_p95_seconds": handoff_p95,
+        "workflow_throughput_per_hour": round(len(workflows) / window_minutes * 60, 2),
+        "mttr_minutes": mttr,
+        "error_budget_allowed_failures": round(allowed_failures, 2),
+        "error_budget_consumed_percent": round(budget_consumed, 2),
+        "manual_effort_minutes": round(manual_minutes, 2),
+        "estimated_manual_effort_saved_minutes": toil_saved,
     }
     return {
-        "workflow": payload.get("workflow", "synthetic-ec2-patching"),
-        "status": "DEGRADED" if incidents else "HEALTHY",
-        "counts": counts,
+        "workflow": payload.get("workflow", "agent-workflow-demo"),
+        "status": "DEGRADED" if breaches or failures else "HEALTHY",
+        "slo_targets": {
+            "availability_percent": availability_target,
+            "end_to_end_p95_seconds": e2e_target,
+            "agent_handoff_p95_seconds": handoff_target,
+        },
         "metrics": metrics,
-        "incidents": incidents,
-        "traces": [{"trace_id": payload.get("trace_id", "demo-trace-001"), "spans": spans}],
+        "slo_breaches": breaches,
         "notes": [
-            "Synthetic demonstration only; no external infrastructure or service calls are made.",
-            "Boty is read-only. Patchy is invoked only after an approved human decision.",
-            "Patch success and post-patch verification are measured separately.",
-            "Trace records are OTel-inspired examples, not exported OpenTelemetry spans."
+            "Synthetic local simulation only; it does not deploy or call live agents or AWS services.",
+            "Availability counts successful eligible workflows; policy-blocked or approval-rejected workflows are excluded when eligible is false.",
+            "MTTR is the average of supplied incident durations, measured from detection to verified restoration.",
+            "Toil saved is an estimate against the supplied manual baseline, not a measured production saving.",
+            "P95 uses the nearest-rank method. Sample values are illustrative, not production SLO recommendations.",
+            "The small sample is for demonstrating calculations; use a representative rolling window for real SLO reporting."
         ]
     }
 
@@ -108,7 +114,7 @@ def main() -> int:
             Path(args.output).write_text(rendered + "\n", encoding="utf-8")
         print(rendered)
         return 0
-    except (OSError, json.JSONDecodeError, ValueError) as exc:
+    except (OSError, json.JSONDecodeError, ValueError, TypeError, KeyError) as exc:
         parser.exit(2, f"ERROR: {exc}\n")
 
 
