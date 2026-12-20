@@ -83,7 +83,7 @@ The biggest risk is not the API going down. The API can accept events while the 
 - In an incident, name a lead, check recent changes, then fix in a reversible way (roll back, or pause a consumer and keep the queue).
 - Do not purge or blindly replay. Test replay on a small batch first.
 - Recovery is done only when event IDs match, freshness is back to target and dead-letter growth has stopped, not just when pods are healthy.
-- After big incidents, hold a blameless review with owners and due dates.
+- After a significant incident I run a blameless review. We focus on how the system allowed the failure, not who caused it, and every action gets an owner and a due date so repeat failures actually get prevented.
 
 ## 5. What to do first
 
