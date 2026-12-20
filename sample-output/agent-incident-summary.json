@@ -1,0 +1,36 @@
+{
+  "workflow": "synthetic-watchy-scout-patchy-workflow",
+  "status": "DEGRADED",
+  "slo_targets": {
+    "availability_percent": 99.0,
+    "end_to_end_p95_seconds": 300.0,
+    "agent_handoff_p95_seconds": 30.0
+  },
+  "metrics": {
+    "eligible_workflows": 6,
+    "successful_workflows": 5,
+    "failed_workflows": 1,
+    "workflow_availability_percent": 83.33,
+    "end_to_end_p95_seconds": 420.0,
+    "agent_handoff_p95_seconds": 95.0,
+    "workflow_throughput_per_hour": 8.0,
+    "mttr_minutes": 30.0,
+    "error_budget_allowed_failures": 0.06,
+    "error_budget_consumed_percent": 1666.67,
+    "manual_effort_minutes": 37.0,
+    "estimated_manual_effort_saved_minutes": 123.0
+  },
+  "slo_breaches": [
+    "workflow_availability",
+    "end_to_end_latency",
+    "agent_handoff_latency"
+  ],
+  "notes": [
+    "Synthetic local simulation only; it does not deploy or call live agents or AWS services.",
+    "Availability counts successful eligible workflows; policy-blocked or approval-rejected workflows are excluded when eligible is false.",
+    "MTTR is the average of supplied incident durations, measured from detection to verified restoration.",
+    "Toil saved is an estimate against the supplied manual baseline, not a measured production saving.",
+    "P95 uses the nearest-rank method. Sample values are illustrative, not production SLO recommendations.",
+    "The small sample is for demonstrating calculations; use a representative rolling window for real SLO reporting."
+  ]
+}
