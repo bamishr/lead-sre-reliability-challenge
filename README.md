@@ -1,23 +1,32 @@
-# Agentic Operations Demo
+# Agent Workflow Reliability Demo
 
-This branch contains a synthetic example of an agent-assisted infrastructure assessment and controlled remediation workflow. It is separate from the reliability challenge work on `main`.
+This branch contains a small, synthetic Python example showing how SRE measures can be applied to a multi-agent workflow. It is separate from the reliability challenge work on `main`.
 
-## Architecture
-
-See [docs/agent-architecture.md](docs/agent-architecture.md) for the workflow, component responsibilities, security boundaries and observability design.
+## Workflow
 
 ```text
-Authorised operator
-  -> Authenticated API
-  -> Agent workflow
-  -> Read-only assessment
-  -> Orchestration
+Request API
+  -> Watchy: read-only assessment
+  -> Scout: workflow orchestration
   -> Human approval
-  -> Scoped remediation
-  -> Post-change verification
-  -> Logs, metrics and traces
-  -> Dashboards, alerts and emergency stop
+  -> Patchy: approved remediation
+  -> Verification: confirm the result
+  -> Metrics and incident summary
 ```
+
+See [docs/agent-architecture.md](docs/agent-architecture.md) for the component responsibilities, SLI/SLO definitions and 90-day improvement plan.
+
+## What the demo measures
+
+- Workflow availability: successful eligible workflows divided by eligible workflows.
+- End-to-end latency: request received to verified result, shown as P95.
+- Agent handoff latency: time for the next agent to pick up work, shown as P95.
+- Throughput: workflow requests processed per hour.
+- MTTR: average supplied incident duration from detection to verified restoration.
+- Error budget: failures compared with the allowed failures for the example SLO.
+- Toil: estimated manual effort saved against a supplied manual baseline.
+
+The sample intentionally includes a slow agent handoff and a failed workflow so the output shows SLO breaches and error-budget consumption.
 
 ## Run locally
 
@@ -28,18 +37,14 @@ python src/agent_reliability_demo.py --input sample-data/agent-executions.json -
 python -m unittest discover -s tests -v
 ```
 
-The synthetic sample includes access failure, a disk threshold breach, pending/rejected approvals, remediation failure and verification failure. The output includes counts, basic reliability measures, incident records and example trace spans.
+## Safety and scope
 
-## Safety properties demonstrated
+- Watchy performs read-only assessment.
+- Scout cannot approve its own proposed change.
+- Patchy is invoked only after explicit human approval.
+- Patch execution and post-change verification are separate checks.
+- Policy-blocked or approval-rejected requests are excluded from the availability denominator when marked `eligible: false`.
 
-- Assessment is read-only.
-- The orchestrator cannot approve its own proposed change.
-- Remediation runs only after explicit human approval.
-- Remediation execution and post-change verification are measured separately.
-- Failed checks stop the workflow and create an incident record.
+This is a deterministic local simulation. It does not deploy agents, call AWS services, connect to a queue or API, execute remediation, or export real OpenTelemetry spans. The input and results are synthetic. The SLO targets are demonstration assumptions, not production recommendations. The sample is too small for meaningful production SLO reporting; a real service should use a representative rolling measurement window.
 
-## Scope and limitations
-
-This is a deterministic local simulation, not a live agent runtime or remediation service. It contains no employer or customer identifiers, production configuration, credentials, account details or real operational data. It makes no external service calls. Trace records are examples, not spans exported by an OpenTelemetry SDK.
-
-All sample data is synthetic. See [docs/agent-architecture.md](docs/agent-architecture.md).
+No employer or customer identifiers, production configuration, credentials, account details or operational data are included.
