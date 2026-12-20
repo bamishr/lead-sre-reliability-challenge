@@ -1,65 +1,72 @@
-# Task 1 - Reliability assessment
+# Task 1 | Diagnose and improve reliability
 
-## Current position and risks
+## 1. Platform risks and security impact
 
-The exercise brief states 99.5% availability against a 99.9% target and a mean recovery time of 75 minutes. It also identifies limited end-to-end visibility, disruptive releases, manual recovery, around 30% engineering toil and unclear Development/SRE ownership.
+The exercise describes a fictional threat-intelligence platform that ingests security events, processes them asynchronously and exposes the resulting intelligence to downstream consumers. Its stated baseline is 99.5% availability against a 99.9% target, 75-minute mean recovery time, limited end-to-end observability, disruptive releases, manual recovery and approximately 30% engineering toil.
 
-For a threat-intelligence platform, an HTTP 200 response is not enough. Events may still be delayed, lost or processed incorrectly. That creates a risk that security teams act on stale or incomplete information.
+The key risk is not simply that an API becomes unavailable. The platform may accept events while failing to process or deliver them correctly. Security teams could then make decisions using stale, incomplete or incorrect intelligence.
 
-The main risks are:
+| Reliability risk | Likely security outcome |
+|---|---|
+| Events lost or delayed in queues/workers | Threat indicators reach analysts or controls late or not at all |
+| Processing or schema defect | Incorrect or incomplete intelligence is distributed |
+| Downstream storage/API failure | Consumers cannot access current intelligence |
+| Unsafe release or weak rollback | Ingestion/processing is interrupted during a change |
+| Manual recovery and unclear ownership | Longer exposure window and delayed restoration |
 
-- **Missing or late events:** decisions are based on incomplete or old intelligence.
-- **Queue or worker failure:** backlog grows while the API appears healthy.
-- **Unsafe releases:** a schema or application change interrupts ingestion or processing.
-- **Slow recovery:** manual diagnosis and recovery extend impact.
-- **Unclear ownership:** issues move between teams and corrective actions are missed.
-- **High toil:** routine operational work displaces prevention.
+## 2. Proposed SLIs, SLOs and error budget
 
-## SLIs and proposed SLOs
+These are initial proposals for agreement with Security, product and engineering owners, not existing production targets.
 
-These are starting objectives for discussion, not claims about an existing production service.
-
-| SLI | Initial objective | Measurement |
+| SLI | Initial SLO | Measurement |
 |---|---:|---|
 | API availability | 99.9% over 30 days | Eligible successful requests / eligible requests |
-| Event freshness | 95% within 5 minutes | Eligible events available downstream within 5 minutes of creation |
+| Event freshness | 95% within 5 minutes | Eligible events available to consumers within 5 minutes of receipt |
 | Event completeness | At least 99% | Eligible event IDs confirmed downstream / eligible event IDs received |
-| Critical API latency | P95 under 1 second | Latency of eligible API requests |
+| Critical API latency | P95 below 1 second | Eligible request latency |
 
-For API availability, count 2xx/3xx as successful and 5xx/timeouts as failures. Exclude 4xx caller errors unless a specific 4xx class represents a service-side defect. Define treatment of retries, health checks, cancelled requests and maintenance before measuring the SLI.
+Define the denominator and exclusions before reporting: count service-side 5xx/timeouts as failures; normally exclude caller 4xx errors. For freshness, record event-received and downstream-available timestamps and measure the difference. For completeness, reconcile stable event IDs over a defined cohort after an agreed processing grace period. Counts alone cannot prove that the same events arrived.
 
-Freshness needs a consistent start and end timestamp. Completeness needs stable event IDs, a defined cohort and enough time for legitimate processing delay before declaring an event missing. A count-only comparison is a useful early signal, not proof that the same events were processed.
+A 99.9% availability SLO over 30 days allows 43.2 minutes of unavailability (43,200 × 0.001). The stated 99.5% baseline represents 216 minutes, or 172.8 minutes beyond that budget. Track request-based budgets separately from time-based budgets. Freshness and completeness need their own event-based objectives; a healthy API must not mask a failing pipeline.
 
-## Error budget and policy
+Review budget burn weekly. Page on fast burn with confirmed impact; create an owned ticket for slower sustained burn. When a budget is exhausted, pause non-essential risky releases and prioritise reliability work. Allow urgent security fixes through an explicit risk review and enhanced monitoring.
 
-For a 30-day period there are 43,200 minutes. A 99.9% availability objective permits 0.1% unavailability:
+## 3. Observability and actionable alerting
 
-- Allowed unavailable time: 43,200 × 0.001 = **43.2 minutes**.
-- At 99.5% availability, unavailable time is 43,200 × 0.005 = **216 minutes**.
-- This is **172.8 minutes over** the 99.9% budget for that period.
+Instrument the complete event path. Propagate a correlation/trace ID across ingestion, queue, worker, storage and downstream delivery.
 
-The same budget can be expressed as 0.1% of eligible requests for a request-based SLI. Do not mix a time-based numerator with a request-based denominator.
+```mermaid
+flowchart LR
+  A[Threat feeds] --> B[Ingestion API] --> C[Message queue]
+  C --> D[Kubernetes workers] --> E[Storage] --> F[Downstream API]
+  B -. telemetry .-> G[Metrics, logs and traces]
+  C -. telemetry .-> G
+  D -. telemetry .-> G
+  E -. telemetry .-> G
+  F -. telemetry .-> G
+  G --> H[Dashboards and actionable alerts]
+  H --> I[On-call and incident response]
+```
 
-Policy: review budget consumption weekly. A fast burn that threatens the remaining monthly budget should page the on-call team; slower sustained burn should create an owned ticket. If the budget is exhausted, pause non-essential risky releases and prioritise reliability work. Emergency security fixes may proceed through an agreed risk review and enhanced monitoring. Resume normal release risk only after the service is back within policy and owners agree the corrective actions.
+- **Metrics:** request rate/errors/latency; queue depth and oldest-message age; worker throughput, retries and dead-letter growth; event freshness and ID reconciliation gaps.
+- **Logs:** structured records containing timestamp, event ID, trace ID, component and processing outcome. Do not log credentials or sensitive threat payloads.
+- **Traces:** follow an event across services; separate queue wait, processing and storage time to locate bottlenecks.
+- **Alerts:** page for fast availability-budget burn, sustained freshness breach, or completeness below target after its grace period. For example, alert when oldest-message age exceeds five minutes for ten minutes, subject to validation against normal traffic. Route warnings such as early capacity pressure to an owned ticket.
 
-Freshness and completeness need their own event-based objectives and burn calculations; API availability must not hide data-pipeline failure.
+Every page must state user/security impact, owning team, severity, runbook and escalation path. Apply traffic floors, deduplicate correlated symptoms and review false positives and missed incidents monthly.
 
-## Monitoring and incident response
+## 4. Toil, recovery and prevention
 
-Instrument the full path: ingestion API, queue, workers, storage and downstream API.
+Reduce toil by automating repeatable, low-risk checks and evidence collection first: service health, queue age, failed-message summaries and deployment/change context. Keep destructive actions, bulk replay and security-impacting decisions behind human approval until safeguards are proven. Assign clear service ownership across Development, SRE, data-pipeline and Security teams.
 
-- **Metrics:** request rate, eligible errors, latency, queue depth and oldest-message age, processing rate, retries, dead-letter count, freshness and reconciliation gaps.
-- **Logs:** structured records with trace ID, event ID, source and processing outcome. Do not log secrets or sensitive event payloads.
-- **Traces:** propagate context through API and worker stages. Measure queue wait separately from processing and storage time.
-- **Alerts:** page on user-impacting availability or sustained freshness/completeness breaches. Each page needs an owner, impact statement and runbook. Send early capacity warnings to a ticket rather than paging.
+During an incident, name an incident lead and technical lead. Check the change timeline, queue age, worker errors, dependencies and traces. Prefer reversible mitigation: roll back a faulty release or pause an unhealthy consumer while preserving queued events. Do not purge or blindly replay messages. Verify idempotency, ordering and duplicate handling; test replay on a small batch first. Declare recovery only when event IDs reconcile, freshness returns to target and dead-letter growth stops—not merely when pods are healthy.
 
-During an incident, assign an incident lead and technical lead. Restore the data path safely: roll back a bad release, pause a faulty consumer or reduce non-critical work. Preserve messages. Replay only after ordering, idempotency and duplicate handling are understood. Confirm recovery through event reconciliation and freshness, not pod health alone.
+Run a blameless review for significant incidents. Record contributing causes, detection gaps and actions with owners and due dates; track repeat incidents and completion.
 
-## Improvements in priority order
+## 5. Priority engineering changes
 
-1. **Make data health visible.** Agree event identity, freshness boundaries and ownership across source and consumer teams.
-2. **Make releases safer.** Use readiness checks, progressive rollout and rollback based on service-level signals.
-3. **Make recovery repeatable.** Rehearse recovery and replay procedures. Automate frequent, low-risk tasks only after they are understood and tested.
-4. **Clarify service ownership.** Publish owners, escalation paths and operational responsibilities across Development, SRE, data and Security teams.
+1. **Define data-health SLIs and ownership first.** Agree event identity, freshness boundaries, completeness grace period and service owners. This makes security impact measurable.
+2. **Close observability gaps.** Add end-to-end metrics, structured logs, distributed traces and SLO-based alerts. This reduces time to detect and diagnose.
+3. **Make releases and recovery safer.** Use readiness checks, progressive delivery, service-signal rollback and rehearsed, guarded replay. This limits change-related impact and recovery risk.
 
-Track availability, freshness, completeness, MTTR, change failure rate, repeat incidents and toil. Review operational risks weekly and reliability outcomes monthly.
+Measure progress through availability, freshness, completeness, MTTR, change failure rate, repeat incidents and toil. Review operational risks weekly and SLO/reliability trends monthly.

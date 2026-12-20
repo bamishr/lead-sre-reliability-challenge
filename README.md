@@ -8,7 +8,7 @@
 
 | Challenge task | Deliverable |
 |---|---|
-| Task 1 | Reliability assessment, alerting strategy and incident exercise |
+| Task 1 | One concise reliability assessment with an architecture/observability diagram |
 | Task 2 | Python telemetry analyser, synthetic input/output and unit tests |
 | Task 3 | Prioritised 90-day reliability improvement roadmap |
 
@@ -25,7 +25,6 @@ flowchart LR
     C --> D[Workers]
     D --> E[Object storage]
     E --> F[Downstream API]
-
     B -. telemetry .-> G[Monitoring]
     C -. telemetry .-> G
     D -. telemetry .-> G
@@ -35,13 +34,11 @@ flowchart LR
 
 **Reliability point:** A healthy API does not necessarily mean the platform is healthy. The API may accept events while workers fall behind. Queue age, event freshness and event completeness help reveal that failure mode.
 
-## Task 1 - Reliability assessment
+## Task 1 - Diagnose and improve reliability
 
-The assessment covers the key reliability risks and security impact, proposed SLIs/SLOs and error-budget approach, observability, alerting, toil reduction and recovery improvements.
+The single Task 1 file covers the platform risks and security impact, proposed SLIs/SLOs and error budget, event freshness/completeness, observability and alerting, toil, incident recovery and engineering priorities.
 
-- [Reliability assessment](task-1/reliability-assessment.md)
-- [Alerting strategy](task-1/docs/alerting-strategy.md)
-- [Incident exercise](task-1/docs/incident-exercise.md)
+- [Task 1 reliability assessment](task-1/reliability-assessment.md)
 
 ## Task 2 - Python telemetry analyser (Option B)
 
@@ -79,8 +76,6 @@ The input is a synthetic point-in-time snapshot. It does not calculate rolling-w
 
 ## Task 3 - 90-day improvement roadmap
 
-The roadmap sets out prioritised improvements, sequencing, ownership, dependencies and measurable outcomes.
-
 - [90-day roadmap](task-3/90-day-roadmap.md)
 
 ## AI assistance
@@ -92,10 +87,7 @@ The roadmap sets out prioritised improvements, sequencing, ownership, dependenci
 ```text
 .
 ├── task-1/
-│   ├── reliability-assessment.md
-│   └── docs/
-│       ├── alerting-strategy.md
-│       └── incident-exercise.md
+│   └── reliability-assessment.md
 ├── task-2/
 │   ├── README.md
 │   ├── sample-data/telemetry.json
