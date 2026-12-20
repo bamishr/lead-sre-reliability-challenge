@@ -1,4 +1,4 @@
-# Task 1 — Reliability assessment
+# Task 1 - Reliability assessment
 
 ## Current position and risks
 

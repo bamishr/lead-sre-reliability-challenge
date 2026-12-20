@@ -2,7 +2,7 @@
 
 > A practical reliability assessment for a fictional Threat Intelligence Processing Platform.
 >
-> **Task 2 approach:** Option B — a lightweight Python telemetry analyser using synthetic data.
+> **Task 2 approach:** Option B - a lightweight Python telemetry analyser using synthetic data.
 
 ---
 
@@ -125,14 +125,14 @@ The supplied sample is intentionally degraded. Running the analyser produces the
 
 | Deliverable | Description |
 |---|---|
-| [Task 1 — Reliability assessment](assessment/reliability-assessment.md) | Current risks, SLI/SLO proposals and reliability approach |
-| [Task 2 — Python analyser](src/telemetry_analyser.py) | Telemetry calculations and threshold evaluation |
+| [Task 1 - Reliability assessment](assessment/reliability-assessment.md) | Current risks, SLI/SLO proposals and reliability approach |
+| [Task 2 - Python analyser](src/telemetry_analyser.py) | Telemetry calculations and threshold evaluation |
 | [Sample input](sample-data/telemetry.json) | Synthetic telemetry used by the analyser |
 | [Sample output](sample-output/incident-summary.json) | Generated health summary and detected breaches |
 | [Unit tests](tests/test_telemetry_analyser.py) | Automated checks for calculations and invalid input |
 | [Alerting strategy](docs/alerting-strategy.md) | Alert conditions, severity and ownership |
 | [Incident exercise](docs/incident-exercise.md) | Detection, mitigation, recovery and verification |
-| [Task 3 — 90-day roadmap](roadmap/90-day-roadmap.md) | Prioritised reliability improvement plan |
+| [Task 3 - 90-day roadmap](roadmap/90-day-roadmap.md) | Prioritised reliability improvement plan |
 | [AI assistance note](AI-ASSISTANCE.md) | How AI assistance was used and reviewed |
 
 ---

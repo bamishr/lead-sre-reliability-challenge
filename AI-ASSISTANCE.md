@@ -1,5 +1,5 @@
 # AI assistance
 
-I used AI assistance while drafting and reviewing parts of this submission, including the Python example and written structure. I reviewed the code, calculations, assumptions and sample output.
+AI tools helped with parts of the written material and the Python example. I reviewed the code, calculations, tests and sample output.
 
-All telemetry is synthetic. No production data, credentials or proprietary code are included.
+All data in this repository is synthetic. It contains no production data, credentials or proprietary code.
