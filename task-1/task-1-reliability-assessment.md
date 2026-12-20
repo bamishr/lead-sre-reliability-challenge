@@ -5,23 +5,23 @@
 The platform receives threat events, processes them asynchronously and makes the resulting intelligence available to downstream security consumers. The diagram shows the expected path and where events can be delayed, fail processing or fail to reach consumers. These are failure scenarios to detect, not claims that every failure is currently occurring.
 
 ```mermaid
-flowchart LR
-  A[Threat intelligence sources] -->|Security events| B[Ingestion API]
-  B -->|Accepted events| C[Event queue]
-  C -->|Queued events| D[Kubernetes workers]
-  D -->|Processed events| E[Cloud storage]
-  E -->|Available intelligence| F[Downstream API]
-  F -->|Delivered events| G[Security teams and downstream consumers]
+flowchart TD
+  A[Threat intelligence sources] --> B[Ingestion API]
+  B --> C[Event queue]
+  C --> D[Kubernetes workers]
+  D --> E[Cloud storage]
+  E --> F[Downstream API]
+  F --> G[Security teams and downstream consumers]
 
-  B -.->|Rejected or not accepted| X[Ingestion failure]
-  C -.->|Backlog or dead-letter events| Y[Delayed or unprocessed]
-  D -.->|Processing errors| Y
-  E -.->|Write or persistence failure| Z[Not available downstream]
-  F -.->|Delivery errors or timeout| Z
+  B --> X[Ingestion rejected or unavailable]
+  C --> Y[Queue backlog or dead-letter events]
+  D --> Y
+  E --> Z[Storage write failure]
+  F --> W[Downstream delivery failure]
 
-  C -.->|Queue age and event IDs| H[Pipeline health and reconciliation]
-  D -.->|Processing outcome and event IDs| H
-  F -.->|Delivery outcome and event IDs| H
+  C --> H[Pipeline health and event ID reconciliation]
+  D --> H
+  F --> H
   H --> I[Metrics, logs, traces and alerts]
 ```
 
