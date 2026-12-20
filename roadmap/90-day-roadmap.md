@@ -1,4 +1,4 @@
-# Agent Workflow Reliability — 90-day roadmap
+# Agent Workflow Reliability - 90-day roadmap
 
 The first month is for understanding and measuring the workflow. I would not promise percentage improvements before a trustworthy baseline exists.
 
