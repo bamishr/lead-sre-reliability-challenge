@@ -87,7 +87,10 @@ The input is a synthetic point-in-time snapshot. It does not calculate rolling-w
 ```text
 .
 ├── task-1/
-│   └── task-1-reliability-assessment.md
+│   ├── task-1-reliability-assessment.md
+│   ├── event-flow.png
+│   ├── event-flow.svg
+│   └── event-flow.dot
 ├── task-2/
 │   ├── README.md
 │   ├── sample-data/telemetry.json

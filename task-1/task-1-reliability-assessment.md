@@ -4,26 +4,40 @@
 
 The platform receives threat events, processes them asynchronously and makes the resulting intelligence available to downstream security consumers. The diagram shows the expected path and where events can be delayed, fail processing or fail to reach consumers. These are failure scenarios to detect, not claims that every failure is currently occurring.
 
+![End-to-end event flow with failure scenarios and observability](event-flow.png)
+
+<details>
+<summary>Diagram source (Mermaid)</summary>
+
 ```mermaid
 flowchart TD
-  A[Threat intelligence sources] --> B[Ingestion API]
-  B --> C[Event queue]
-  C --> D[Kubernetes workers]
-  D --> E[Cloud storage]
-  E --> F[Downstream API]
-  F --> G[Security teams and downstream consumers]
+  A["Threat intelligence sources"] --> B["Ingestion API"]
+  B --> C["Event queue"]
+  C --> D["Kubernetes workers"]
+  D --> E["Cloud storage"]
+  E --> F["Downstream API"]
+  F --> G["Security teams and downstream consumers"]
 
-  B --> X[Ingestion rejected or unavailable]
-  C --> Y[Queue backlog or dead-letter events]
-  D --> Y
-  E --> Z[Storage write failure]
-  F --> W[Downstream delivery failure]
+  B -.-> X["Ingestion rejected or unavailable"]
+  C -.-> Y["Queue backlog or dead-letter events"]
+  D -.-> Y
+  E -.-> Z["Storage write failure"]
+  F -.-> W["Downstream delivery failure"]
 
-  C --> H[Pipeline health and event ID reconciliation]
-  D --> H
-  F --> H
-  H --> I[Metrics, logs, traces and alerts]
+  C -.-> H["Pipeline health and event ID reconciliation"]
+  D -.-> H
+  F -.-> H
+  H --> I["Metrics, logs, traces and alerts"]
+
+  classDef path fill:#e8f0fb,stroke:#4a6fa5
+  classDef fail fill:#fdeaea,stroke:#b94a48
+  classDef obs fill:#eaf6ea,stroke:#4a8a4a
+  class A,B,C,D,E,F,G path
+  class X,Y,Z,W fail
+  class H,I obs
 ```
+
+</details>
 
 A received event is not necessarily a delivered event. The platform must track the same event ID across each stage. This distinguishes an event that is delayed in the queue, one that failed processing, and one that was processed but did not reach a downstream consumer.
 

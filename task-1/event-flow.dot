@@ -1,0 +1,33 @@
+digraph EventFlow {
+  graph [rankdir=TB, nodesep=0.28, ranksep=0.55, fontname="Helvetica", pad=0.2];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, margin="0.12,0.08", color="#4a6fa5", fillcolor="#e8f0fb"];
+  edge  [fontname="Helvetica", fontsize=10, color="#4a6fa5"];
+
+  // Expected path
+  A [label="Threat\nintelligence\nsources"];
+  B [label="Ingestion\nAPI"];
+  C [label="Event\nqueue"];
+  D [label="Kubernetes\nworkers"];
+  E [label="Cloud\nstorage"];
+  F [label="Downstream\nAPI"];
+  G [label="Security teams\nand downstream\nconsumers"];
+  {rank=same; A -> B -> C -> D -> E -> F -> G;}
+
+  // Failure scenarios to detect
+  node [fillcolor="#fdeaea", color="#b94a48"];
+  edge [color="#b94a48", style=dashed];
+  X [label="Ingestion rejected\nor unavailable"];
+  Y [label="Queue backlog or\ndead-letter events"];
+  Z [label="Storage\nwrite failure"];
+  W [label="Downstream\ndelivery failure"];
+  B -> X; C -> Y; D -> Y; E -> Z; F -> W;
+
+  // Observability
+  node [fillcolor="#eaf6ea", color="#4a8a4a"];
+  edge [color="#4a8a4a", style=dotted];
+  H [label="Pipeline health and\nevent ID reconciliation"];
+  I [label="Metrics, logs,\ntraces and alerts"];
+  Y -> H [style=invis]; X -> H [style=invis]; Z -> H [style=invis]; W -> H [style=invis];
+  C -> H [constraint=false]; D -> H [constraint=false]; F -> H [constraint=false];
+  H -> I [style=solid];
+}
