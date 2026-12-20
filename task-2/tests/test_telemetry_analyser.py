@@ -7,12 +7,18 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from src.telemetry_analyser import analyse, percentile
+TASK_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(TASK_DIR))
+
+from src.telemetry_analyser import analyse, percentile  # noqa: E402
+
+SAMPLE_INPUT = TASK_DIR / "sample-data" / "telemetry.json"
+ANALYSER = TASK_DIR / "src" / "telemetry_analyser.py"
 
 
 class TelemetryAnalyserTests(unittest.TestCase):
     def setUp(self):
-        self.data = json.loads(Path("sample-data/telemetry.json").read_text(encoding="utf-8"))
+        self.data = json.loads(SAMPLE_INPUT.read_text(encoding="utf-8"))
 
     def test_sample_detects_degradation(self):
         result = analyse(self.data)
@@ -24,6 +30,21 @@ class TelemetryAnalyserTests(unittest.TestCase):
         self.assertEqual(result["metrics"]["event_freshness_percent"], 60.0)
         self.assertEqual(result["metrics"]["event_completeness_percent"], 97.0)
         self.assertEqual(result["incident_count"], 6)
+
+    def test_incidents_identify_the_breached_indicator(self):
+        result = analyse(self.data)
+        indicators = [incident["indicator"] for incident in result["incidents"]]
+        self.assertEqual(
+            indicators,
+            ["availability", "error_rate", "p95_latency", "queue_lag",
+             "event_freshness", "event_completeness"],
+        )
+
+    def test_committed_sample_output_is_current(self):
+        committed = json.loads(
+            (TASK_DIR / "sample-output" / "incident-summary.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(analyse(self.data), committed)
 
     def test_healthy_sample_has_no_incidents(self):
         healthy = {
@@ -134,7 +155,7 @@ class TelemetryAnalyserTests(unittest.TestCase):
             path = Path(directory) / "bad.json"
             path.write_text("{invalid", encoding="utf-8")
             result = subprocess.run(
-                [sys.executable, "src/telemetry_analyser.py", "--input", str(path)],
+                [sys.executable, str(ANALYSER), "--input", str(path)],
                 capture_output=True, text=True, check=False,
             )
             self.assertEqual(result.returncode, 2)

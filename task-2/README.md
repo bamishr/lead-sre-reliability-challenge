@@ -16,10 +16,21 @@ python task-2/src/telemetry_analyser.py --input task-2/sample-data/telemetry.jso
 python -m unittest discover -s task-2/tests -v
 ```
 
+The test command works from the repository root, from `task-2/` or from any other directory.
+
+## Testing performed
+
+- 17 unit tests with Python's `unittest`, run in GitHub Actions on every push and pull request.
+- Calculations: availability, error rate, nearest-rank P95, freshness and completeness are checked against hand-calculated values for the sample.
+- Boundaries: a value exactly at its threshold is not a breach; 4xx responses are excluded from the availability denominator; an all-4xx input is rejected because there is no denominator.
+- Validation: negative, NaN, infinite, boolean and missing values, invalid event counts and out-of-range thresholds are rejected. The CLI exits with code 2 on invalid JSON.
+- Regression: the committed sample output must match what the analyser produces from the sample input.
+- Not tested: live telemetry sources, large inputs, performance, and time-windowed behaviour, because the tool does not support them.
+
 ## Input and output
 
 - Input: `sample-data/telemetry.json`
-- Output: `sample-output/incident-summary.json`
+- Output: `sample-output/incident-summary.json`. Each incident names the breached `indicator`, its severity, measured value, threshold and a recommended first action.
 
 The sample input intentionally represents a degraded platform snapshot.
 

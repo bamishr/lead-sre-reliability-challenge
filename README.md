@@ -38,7 +38,7 @@ flowchart LR
 
 The single Task 1 file covers the platform risks and security impact, proposed SLIs/SLOs and error budget, event freshness/completeness, observability and alerting, toil, incident recovery and engineering priorities.
 
-- [Task 1 | Diagnose and improve reliability](task-1/Task%201%20%7C%20%20Diagnose%20and%20improve%20reliability.md)
+- [Task 1 | Diagnose and improve reliability](task-1/task-1-reliability-assessment.md)
 
 ## Task 2 - Python telemetry analyser (Option B)
 
@@ -59,7 +59,7 @@ python task-2/src/telemetry_analyser.py --input task-2/sample-data/telemetry.jso
 python -m unittest discover -s task-2/tests -v
 ```
 
-The supplied sample intentionally represents a degraded platform snapshot. The analyser exits with code `2` when the input is invalid.
+The tests run from any directory and are also run by GitHub Actions. The supplied sample intentionally represents a degraded platform snapshot. The analyser exits with code `2` when the input is invalid.
 
 ### Indicators calculated
 
@@ -87,7 +87,7 @@ The input is a synthetic point-in-time snapshot. It does not calculate rolling-w
 ```text
 .
 ├── task-1/
-│   └── Task 1 |  Diagnose and improve reliability.md
+│   └── task-1-reliability-assessment.md
 ├── task-2/
 │   ├── README.md
 │   ├── sample-data/telemetry.json

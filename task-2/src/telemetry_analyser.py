@@ -144,7 +144,7 @@ def analyse(data):
         breached = value < limit if direction == "min" else value > limit
         if breached:
             incidents.append({
-                "service": name,
+                "indicator": name,
                 "severity": severity,
                 "measured_value": round(value, 2) if isinstance(value, float) else value,
                 "threshold": limit,

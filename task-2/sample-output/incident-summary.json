@@ -7,13 +7,13 @@
     "eligible_request_count": 10,
     "excluded_4xx_request_count": 0,
     "p95_latency_ms": 1600,
-    "queue_oldest_message_age_seconds": 480.0,
+    "queue_oldest_message_age_seconds": 480,
     "event_freshness_percent": 60.0,
     "event_completeness_percent": 97.0
   },
   "incidents": [
     {
-      "service": "availability",
+      "indicator": "availability",
       "severity": "critical",
       "measured_value": 80.0,
       "threshold": 99.9,
@@ -22,7 +22,7 @@
       "recommended_action": "Investigate API and dependency failures; compare against recent deployments."
     },
     {
-      "service": "error_rate",
+      "indicator": "error_rate",
       "severity": "high",
       "measured_value": 20.0,
       "threshold": 1.0,
@@ -31,7 +31,7 @@
       "recommended_action": "Inspect failing requests and downstream dependencies."
     },
     {
-      "service": "p95_latency",
+      "indicator": "p95_latency",
       "severity": "high",
       "measured_value": 1600,
       "threshold": 1000,
@@ -40,7 +40,7 @@
       "recommended_action": "Trace slow requests and check saturation."
     },
     {
-      "service": "queue_lag",
+      "indicator": "queue_lag",
       "severity": "high",
       "measured_value": 480,
       "threshold": 300,
@@ -49,7 +49,7 @@
       "recommended_action": "Check consumer health, throughput and poison messages."
     },
     {
-      "service": "event_freshness",
+      "indicator": "event_freshness",
       "severity": "high",
       "measured_value": 60.0,
       "threshold": 95.0,
@@ -58,7 +58,7 @@
       "recommended_action": "Check queue age, worker throughput and downstream processing delay."
     },
     {
-      "service": "event_completeness",
+      "indicator": "event_completeness",
       "severity": "critical",
       "measured_value": 97.0,
       "threshold": 99.0,
