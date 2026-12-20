@@ -1,23 +1,23 @@
-# Task 3 — 90-day roadmap
+# Agent Workflow Reliability — 90-day roadmap
 
-The first two weeks should establish a trustworthy baseline. I would not promise percentage improvements before the measurements are agreed.
+The first month is for understanding and measuring the workflow. I would not promise percentage improvements before a trustworthy baseline exists.
 
 | Period | Work | Who needs to be involved | Evidence of progress |
 |---|---|---|---|
-| Days 1–30 | Map the ingestion-to-consumption path. Agree service owners and critical event types. Baseline availability, event age, completeness, MTTR and toil. | SRE, Development, data teams, Product and Security | Agreed SLIs, service map and dashboard showing gaps in telemetry |
-| Days 31–60 | Add deployment health gates and progressive rollout. Write incident and replay runbooks. Test a queue backlog and a downstream dependency failure. | Development and Platform implement; SRE supports; release owners agree gates | Rollback and recovery exercise completed; runbooks tested |
-| Days 61–90 | Automate the most frequent low-risk toil. Extend tracing across async stages. Run a game day and review the SLO/error-budget policy. | Service teams own fixes; SRE measures; Product prioritises; Security checks data integrity | Toil measured against baseline; recovery actions and data-health trends reviewed |
+| Days 1–30 | Map the request-to-verification path across Watchy, Scout, approval, Patchy and downstream services. Agree owners. Add correlated metrics, logs and traces. Baseline availability, end-to-end latency, handoff delay, MTTR and toil. | SRE, agent/application developers, Platform, Security and service owners | Agreed SLIs, dependency map and dashboard showing where time and failures occur |
+| Days 31–60 | Add SLO-based alerts, bounded timeouts/retries, queue-age and stalled-handoff alerts, idempotency checks and tested runbooks. | Development and Platform implement; SRE defines reliability controls; Security reviews permissions | Alert tests and a recovery exercise for an unavailable or slow downstream agent |
+| Days 61–90 | Introduce safe canary changes, automate repeatable low-risk toil, run a dependency-failure game day and review the error-budget policy. | Service teams own fixes; SRE measures outcomes; Product prioritises; Security validates controls | MTTR and manual-effort trend, rollback evidence and reviewed SLO performance |
 
 ## First three changes
 
-1. **Freshness and completeness SLIs.** These show whether threat data is arriving intact and on time. The dependency is reliable event IDs or source acknowledgements.
-2. **Progressive delivery and rollback.** This reduces release risk, but adds pipeline complexity. Start with the ingestion and processing path.
-3. **Tested recovery automation.** Automate repeatable, idempotent actions first. Keep human approval for actions that could lose or corrupt data.
+1. **End-to-end visibility.** Propagate a correlation ID across API, Watchy, Scout, approval, Patchy and verification. Separate network/API latency, queue wait and agent processing time.
+2. **SLO-based alerting and recovery.** Alert on workflow failures, slow handoffs, end-to-end latency and verification failures. Use bounded retries and clear timeouts; retries must not create duplicate changes.
+3. **Safe toil reduction.** Automate repeatable, low-risk tasks first. Keep human approval for actions that can affect service availability or data integrity.
 
 ## Ownership and measures
 
-Service teams remain responsible for their services. SRE sets common reliability practices, helps teams use them and coordinates incident learning; it should not become the owner of every service problem.
+Service teams remain responsible for their components. SRE sets common reliability practices, helps teams use them and coordinates incident learning; it should not become the owner of every agent or service problem.
 
-Review risks weekly with Development, Platform, Product and Security. Review SLOs and progress monthly. Measure against the brief's starting points: 99.5% availability, 75-minute MTTR and around 30% toil. Add freshness, completeness, change failure rate and rollback success once their baselines are reliable.
+Review incidents and reliability risks weekly. Review SLOs, error-budget consumption, MTTR and toil monthly. Measure against a baseline rather than promising arbitrary improvements.
 
-Do not treat a dashboard or an automation count as the outcome. The outcomes are fewer missing or late events, safer releases and faster, repeatable recovery.
+A dashboard, an agent count or an automation count is not the outcome. The outcomes are reliable task completion, faster diagnosis and recovery, and less manual operational effort.
